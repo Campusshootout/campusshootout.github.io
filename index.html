@@ -72,7 +72,16 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .bb{width:100%;display:block;text-align:center;min-height:52px;padding:4px;margin:0;font-size:15px;background:#5a2556;color:var(--ink);box-shadow:none;border:3px solid #5a2556;transform:none}
 .bb small{display:block;font:700 12px Outfit,sans-serif;opacity:.85}.cd{flex:none;width:64px;font:400 15px "Lilita One",sans-serif;color:var(--hot)}
 .bb.won{border-color:var(--go)}.bb.lock{opacity:.5}.bb .st{margin-left:auto;flex:none;font:700 13px Outfit,sans-serif}
-#bdone{width:100%;margin-top:14px}#bnote{min-height:22px;text-align:center;font-size:14px;margin:8px 0 0}
+#bdone{width:100%;margin-top:14px;position:sticky;bottom:0}
+#map{position:relative;margin:8px 0}#map svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.nd{position:absolute;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;padding:0;min-height:0;font:400 20px "Lilita One",sans-serif;background:#5a2556;color:#fff6ea99;border:4px solid #7a3560;box-shadow:0 4px 0 #2a1030;transform:none}
+.nd.won{background:var(--hot);color:#3a1638;border-color:#fff2a8}.nd.open{background:var(--go);color:#3a1638;border-color:#fff;box-shadow:0 0 0 6px #2fd6a355,0 4px 0 #1a8a68}
+.nd.boss{width:72px;height:72px;margin:-36px 0 0 -36px;font-size:22px}
+.ndl{position:absolute;transform:translate(-50%,0);margin-top:34px;font:700 12px Outfit,sans-serif;white-space:nowrap;text-align:center;opacity:.9;pointer-events:none}
+.yb{position:absolute;left:0;right:0;transform:translateY(-50%);text-align:center;font:400 22px "Lilita One",sans-serif;color:var(--hot)}
+#lvcard{position:fixed;left:0;right:0;bottom:0;margin:auto;width:min(460px,100%);background:#2a1030;border-top:4px solid var(--hot);border-radius:20px 20px 0 0;padding:16px 16px max(16px,env(safe-area-inset-bottom,0px));z-index:6;box-shadow:0 -10px 30px #0008}
+#lvcard[hidden]{display:none}#lvinfo h3{margin:0;font:400 26px/1.1 "Lilita One",sans-serif}#lvinfo p{margin:6px 0;font-size:15px}#lvinfo .k{color:var(--hot);font-weight:700}
+#lvgo{width:100%;margin-top:10px}#lvx{position:absolute;right:10px;top:8px;min-height:40px;width:40px;padding:0;background:none;color:var(--ink);box-shadow:none;font-size:28px}#bnote{min-height:22px;text-align:center;font-size:14px;margin:8px 0 0}
 #lad{position:fixed;inset:0;overflow:auto;background:#3a1638f2;padding:16px 16px max(20px,env(safe-area-inset-bottom,0px));z-index:5}
 #lad[hidden]{display:none}
 #ld{width:min(460px,100%);margin:auto}
@@ -118,7 +127,7 @@ label.chip:focus-within{outline:3px solid #fff;outline-offset:3px}
 <div id="panel"><div id="card">
   <h1 id="title">Campus Shootout</h1>
   <p id="msg">Tap when the marker hits the green. The bright middle is a perfect swish. Made shots earn energy for special balls. Shoot before the clock hits zero.</p>
-  <div class="btns"><button id="daily">Today's 10 shots</button><button id="chalbtn" class="alt" hidden>Challenge a friend</button><button id="prac" class="alt">Practice</button><button id="me" class="alt">Your player</button><button id="ladb" class="alt">Ladder</button><button id="bosb" class="alt">Bosses</button></div>
+  <div class="btns"><button id="daily">Today's 10 shots</button><button id="chalbtn" class="alt" hidden>Challenge a friend</button><button id="prac" class="alt">Practice</button><button id="me" class="alt">Your player</button><button id="ladb" class="alt">Ladder</button><button id="bosb" class="alt">Levels</button></div>
   <div id="getapp" hidden><p id="gatxt"></p><a id="galink" href="https://campusshootout.github.io/CampusShootout.apk" download="CampusShootout.apk">Get the app</a></div>
   <div id="chalbox" hidden><input id="chalname" type="text" maxlength="20" placeholder="Your name" autocomplete="nickname"><button id="challink">Copy link</button></div>
   <p id="note" role="status"></p>
@@ -143,8 +152,9 @@ label.chip:focus-within{outline:3px solid #fff;outline-offset:3px}
   <button id="done">Done</button>
 </div></div>
 <div id="bos" hidden><div id="bd">
-  <h2>Boss fights</h2><p id="bsub">Beat each prof before your shots run out. Every course has a quiz, midterm and final: 100 levels, each harder than the last. Level 100 is nearly impossible. Swishes, streaks and special balls hit hardest.</p>
+  <h2>The 100 levels</h2><p id="bsub">Beat each prof before your shots run out. Every course has a quiz, midterm and final. Pass a level to unlock the next. Tap any level to see what it is. Level 100 is nearly impossible.</p>
   <div id="blist"></div><p id="bnote" role="status"></p><button id="bdone">Back</button>
+  <div id="lvcard" hidden><button id="lvx" aria-label="Close">×</button><div id="lvinfo"></div><button id="lvgo">Fight</button></div>
 </div></div>
 <div id="lad" hidden><div id="ld">
   <h2>The ladder</h2><div id="lvl"></div><div id="xpbar"><i id="xpfill"></i></div><p id="xptxt"></p>
@@ -329,6 +339,7 @@ const COURSES=[
  ['Upper year','STAT 302','Prof. Hy Pothesis','Intro probability',['drift','shrink','fog'],PROF('#f1c7a3','bun','#9aa0a8','#2fd6a3',1,'f'),'Reject the null... and your shot!'],
  ['Upper year','PHIL 220','Prof. Al Ogic','Symbolic logic',['reverse','jumpy','blocks'],PROF('#5e3622','buzz','#1c1420','#ff7f50',0),'If you shoot, then you miss. Therefore!']];
 const FINAL=['Final boss','FINAL EXAM','Dean Ominator','Everything at once',['drift','jumpy','reverse','blocks','fog','shrink','clock'],PROF('#d9a07a','short','#ffffff','#1c1420',1),'Pencils down. Your career ends here!'];
+const DESC={'MATH 100':'First-year calculus: limits, derivatives and curve sketching.','ECON 101':'Intro microeconomics: supply, demand and why prices move.','PSYC 101':'Intro psychology: learning, memory, sleep and the brain.','EOSC 114':'Earthquakes, volcanoes, tsunamis and other natural disasters.','WRDS 150':'University writing: research, citations and building an argument.','CHEM 121':'First-year chemistry: atoms, bonds and the structure of matter.','BIOL 112':'Cells and how they work: membranes, energy and reproduction.','CPSC 110':'Your first programming course: designing programs step by step.','PHYS 117':'Mechanics: forces, motion, energy and momentum.','MATH 101':'Integral calculus: areas, volumes and infinite series.','ENGL 110':'Reading and writing about poems, plays and novels.','PSYC 102':'How the brain shapes thinking, feeling and behaviour.','ASTR 101':'Stars, planets, galaxies and the history of the universe.','POLI 100':'How governments, elections and political power work.','SOCI 100':'How society, groups and social norms shape people.','GEOG 121':'People, places and environments around the world.','PHIL 100':'The big questions: knowledge, mind, ethics and logic.','HIST 104':'Major turning points in world history.','COMM 101':'Business basics: companies, markets and decisions.','STAT 200':'Statistics: data, distributions and testing ideas.','CPSC 221':'Data structures and algorithms: trees, graphs and speed.','CHEM 233':'Organic chemistry: carbon compounds and reactions.','MATH 200':'Multivariable calculus: functions of several variables.','ECON 301':'Intermediate micro: consumers, firms and markets in depth.','PSYC 217':'Research methods: designing studies and reading results.','MATH 221':'Linear algebra: matrices, vectors and systems of equations.','CPSC 210':'Software construction: building bigger programs in Java.','BIOL 200':'Cell biology: what happens inside cells, in detail.','MICB 202':'Microbiology: bacteria, viruses and how they live.','CPSC 320':'Algorithm design: making hard problems solvable.','ECON 302':'Intermediate macro: growth, inflation and the whole economy.','STAT 302':'Probability: chance, random variables and distributions.','PHIL 220':'Symbolic logic: proofs and formal reasoning.','FINAL':'Every course, every trick, all at once. Good luck.'};
 const EXTRA=['shrink','fast','drift','jumpy','fog','reverse'];
 const BOSSES=[];COURSES.forEach(c=>['Quiz','Midterm','Final'].forEach((ex,k)=>{const m=k==0?c[4].slice(0,1):k==1?c[4]:[...new Set([...c[4],EXTRA.find(x=>!c[4].includes(x))])];
   BOSSES.push([c[0],c[1]+' '+ex,c[2],c[3],m,0,0,c[5],k==0?c[6]:k==1?'Midterm time! '+c[6]:'Final exam! '+c[6],c[1],ex])}));
@@ -431,7 +442,7 @@ function begin(m){finish.done=0;$('getapp').hidden=true;
   audio();$('panel').hidden=true;$('chalbox').hidden=true;$('chalbtn').hidden=true;
   delete $('daily').dataset.copy;delete $('daily').dataset.chal;delete $('prac').dataset.daily;
   mode=m;shots=[];score=0;streak=0;energy=3;rand=Math.random;
-  if(m=='daily'){activeSeed=seed;const d=load('daily');if(d?.day==day){shots=d.shots;score=d.score;streak=d.streak||0;energy=d.energy??3}}
+  if(m=='daily'){activeSeed=seed;const d=load('daily');if(d?.day==day&&d.shots.length<10){shots=d.shots;score=d.score;streak=d.streak||0;energy=d.energy??3}}
   else if(m=='chal'){activeSeed=chal.seed}
   else{activeSeed=seed}
   next();
@@ -500,6 +511,7 @@ const shareText=()=>{
   return mode=='chal'?`Campus Shootout Challenge\n${av.res&&chal.res&&av.res!=chal.res?av.res+' ':'You '}${score} – ${chal.res&&av.res!=chal.res?chal.res+' ('+chal.name+')':chal.name} ${chal.score}\n${em}`:`Campus Shootout ${day}\n${score} points${av.res&&av.res!='Commuter'?' for '+av.res:''}\n${em}`;
 };
 function finish(){
+  if(mode=='daily'&&shots.length>=10){const b=load('dbest');if(!(b?.day==day&&b.score>=score))save('dbest',{day,score})}
   if(shots.length>=10&&!finish.done){finish.done=1;if(mode!='prac'&&!(mode=='daily'&&load('xpday')==day)){gain(50);if(mode=='daily')save('xpday',day)}}
   phase='wait';$('panel').hidden=false;hud();
   const m=shots.filter(s=>s!='m').length,p=shots.filter(s=>s=='p').length;
@@ -508,7 +520,7 @@ function finish(){
     $('title').textContent=won?`${boss.code}: ${gr}`:`${boss.code}: failed`;
     $('msg').textContent=won?`You beat ${boss.prof}${left?` with ${left} shot${left>1?'s':''} to spare`:' on the last shot'}!${BOSSES[i+1]&&!beaten.has(i+1)?` ${BOSSES[i+1][1]} is unlocked.`:''}`:`${boss.prof} had ${Math.max(0,boss.hp)} health left. Special balls hit harder: Ice does 1.6x, 10x does 2.5x.`;
     $('daily').textContent=won&&BOSSES[i+1]?`Next: ${BOSSES[i+1][1]}`:'Try again';$('daily').dataset.boss=won&&BOSSES[i+1]?i+1:i;delete $('daily').dataset.copy;delete $('daily').dataset.chal;
-    $('prac').textContent='All bosses';$('prac').dataset.bosses=1;delete $('prac').dataset.daily;$('chalbtn').hidden=true;$('chalbox').hidden=true;$('note').textContent='';$('getapp').hidden=true;hud();return}
+    $('prac').textContent='All levels';$('prac').dataset.bosses=1;delete $('prac').dataset.daily;$('chalbtn').hidden=true;$('chalbox').hidden=true;$('note').textContent='';$('getapp').hidden=true;hud();return}
   delete $('daily').dataset.boss;delete $('prac').dataset.bosses;
   if(mode=='chal'){
     const vs=chal.res&&av.res&&av.res!='Commuter'&&av.res!=chal.res;$('title').textContent=vs?`${av.res} ${score} – ${chal.res} ${chal.score}`:`You ${score} – ${chal.name} ${chal.score}`;
@@ -516,7 +528,7 @@ function finish(){
     $('prac').textContent="Today's 10 shots";$('prac').dataset.daily=1;
   }else{
     $('title').textContent=score+' points';
-    $('msg').textContent=`You made ${m} of 10, with ${p} perfect. Ten new shots tomorrow.`;
+    $('msg').textContent=`You made ${m} of 10, with ${p} perfect.${mode=='daily'?` Today's best: ${Math.max(score,load('dbest')?.score||0)}. Play again any time, new shots tomorrow.`:''}`;
     $('prac').textContent='Practice';delete $('prac').dataset.daily;
   }
   $('daily').textContent=nat('Share')?'Share my score':'Copy my score';$('daily').dataset.copy=1;delete $('daily').dataset.chal;
@@ -719,17 +731,26 @@ $('rungs').onclick=e=>{const b=e.target.closest('.rw');if(!b)return;const i=+b.d
   ladder()};
 $('ladb').onclick=()=>{audio();$('lad').hidden=false;$('panel').hidden=true;$('lnote').textContent='';ladder();hud();(document.querySelector('.rg.now')||document.querySelector('.rg.got'))?.scrollIntoView({block:'center'})};
 $('ldone').onclick=()=>{$('lad').hidden=true;$('panel').hidden=false;hud()};
-function bossList(){const done=beaten.size;let yr='',html=`<p class="yr" style="text-align:center">${done} / ${BOSSES.length} levels cleared</p>`;
-  for(let c=0;c<BOSSES.length;c+=3){const b=BOSSES[c],fin=b[0]=='Final boss',idx=fin?[c]:[c,c+1,c+2];if(b[0]!=yr){html+=`<div class="yr">${b[0]}</div>`;yr=b[0]}
-    const rw=idx.map(i=>bRewards()[i]).find(Boolean),st=BD(c);
-    html+=`<div class="bc"><div class="bh"><span class="cd">${b[9]=='FINAL'?'FINAL':b[9]}</span><span>${b[2]}<small>${'★'.repeat(1+Math.round(st*4))}${'☆'.repeat(4-Math.round(st*4))} · ${b[3]} · ${BOSSES[c+(fin?0:2)][4].map(m=>MODS[m]).join(', ')}${st>=.5?', heals on misses':''}${rw?' · Reward: '+rwName(rw):''}</small></span></div>
-      <div class="bx">${idx.map(i=>`<button class="bb ${beaten.has(i)?'won':bossOpen(i)?'':'lock'}" data-i="${i}">Lv ${i+1} ${BOSSES[i][10]=='Exam'?'Final exam':BOSSES[i][10]}<small>${beaten.has(i)?'Passed':bossOpen(i)?'Fight':'Locked'}</small></button>`).join('')}</div></div>`}
-  $('blist').innerHTML=html}
-function openBosses(){audio();$('bos').hidden=false;$('panel').hidden=true;$('bnote').textContent='';bossList();hud();(document.querySelector('.bb:not(.won):not(.lock)')||document.querySelector('.bb'))?.closest('.bc')?.scrollIntoView({block:'center'})}
+function bossList(){
+  const box=$('blist'),w=Math.min(box.clientWidth||400,460),gap=92,top=70,pos=[],ys={};let y=top,yr='';
+  BOSSES.forEach((b,i)=>{if(b[0]!=yr){if(yr)y+=40;ys[b[0]]=y;y+=56;yr=b[0]}pos.push([w/2+Math.sin(i*.85)*w*.3,y]);y+=gap});
+  const path=pos.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
+  const done=beaten.size,next=BOSSES.findIndex((b,i)=>bossOpen(i)&&!beaten.has(i));
+  box.innerHTML=`<p class="yr" style="text-align:center;margin:0">${done} / ${BOSSES.length} levels passed</p><div id="map" style="height:${y}px"><svg viewBox="0 0 ${w} ${y}" preserveAspectRatio="none"><path d="${path}" fill="none" stroke="#7a3560" stroke-width="10" stroke-linecap="round" stroke-dasharray="2 16"/></svg>
+    ${Object.entries(ys).map(([n,yy])=>`<div class="yb" style="top:${yy}px">${n}</div>`).join('')}
+    ${BOSSES.map((b,i)=>{const c=beaten.has(i)?'won':bossOpen(i)?'open':'lock',[x,yy]=pos[i];
+      return`<button class="nd ${c}${i==BOSSES.length-1?' boss':''}" data-i="${i}" style="left:${x}px;top:${yy}px" aria-label="Level ${i+1}, ${b[1]}">${beaten.has(i)?'✓':i+1}</button><div class="ndl" style="left:${x}px;top:${yy}px">${b[9]=='FINAL'?'FINAL EXAM':b[9]+' · '+b[10]}</div>`}).join('')}</div>`;
+  return next}
+function levelCard(i){const b=BOSSES[i],d=BD(i),open=bossOpen(i),won=beaten.has(i),rw=bRewards()[i];
+  $('lvinfo').innerHTML=`<h3>Level ${i+1}: ${b[1]}</h3><p><span class="k">${b[2]}</span> · ${'★'.repeat(1+Math.round(d*4))}${'☆'.repeat(4-Math.round(d*4))}</p><p>${DESC[b[9]]||b[3]}</p><p><span class="k">Tricks:</span> ${b[4].map(m=>MODS[m]).join(', ')}${d>=.5?', heals when you miss':''}</p><p><span class="k">Boss health</span> ${BHP(i)} · <span class="k">Shots</span> ${BSH(i)}${rw?` · <span class="k">Reward</span> ${rwName(rw)}`:''}</p>`;
+  $('lvgo').textContent=won?'Play again':open?'Fight':`Locked: pass level ${i} first`;$('lvgo').disabled=!open;$('lvgo').dataset.i=i;$('lvcard').hidden=false}
+function openBosses(){audio();$('bos').hidden=false;$('panel').hidden=true;$('bnote').textContent='';$('lvcard').hidden=true;const n=bossList();hud();document.querySelector(`.nd[data-i="${n<0?BOSSES.length-1:n}"]`)?.scrollIntoView({block:'center'})}
 const BD=i=>i/(BOSSES.length-1),BHP=i=>Math.round(100+280*BD(i)**1.4),BSH=i=>i==BOSSES.length-1?15:12+Math.floor(BD(i)*3);
 function fight(i){if(!bossOpen(i))return;const b=BOSSES[i],d=BD(i);boss={i,d,code:b[1],prof:b[2],mods:b[4],hp:BHP(i),max:BHP(i),shots:BSH(i),look:b[7],say:{t:b[8],l:1.6},hit:0,blocks:[],jt:0};$('bos').hidden=true;begin('boss')}
-$('blist').onclick=e=>{const b=e.target.closest('.bb');if(!b)return;const i=+b.dataset.i;if(!bossOpen(i)){$('bnote').textContent=`Beat ${BOSSES[i-1][1]} first.`;return}fight(i)};
-$('bosb').onclick=openBosses;$('bdone').onclick=()=>{$('bos').hidden=true;$('panel').hidden=false;hud()};
+$('blist').onclick=e=>{const b=e.target.closest('.nd');if(b)levelCard(+b.dataset.i)};
+$('lvgo').onclick=()=>{$('lvcard').hidden=true;fight(+$('lvgo').dataset.i)};$('lvx').onclick=()=>{$('lvcard').hidden=true};
+addEventListener('resize',()=>{if(!$('bos').hidden)bossList()});
+$('bosb').onclick=openBosses;$('bdone').onclick=()=>{$('bos').hidden=true;$('lvcard').hidden=true;$('panel').hidden=false;hud()};
 const intro=$('msg').textContent;
 function home(){$('getapp').hidden=true;
   const d=load('daily'),today=d?.day==day;segs=[];parts=[];text=null;call=null;celeb=null;kind='normal';phase='wait';streak=0;
@@ -744,9 +765,8 @@ function home(){$('getapp').hidden=true;
     return hud();
   }
   $('prac').textContent='Practice';
-  if(today&&d.shots.length>=10){mode='daily';shots=d.shots;score=d.score;activeSeed=seed;return finish()}
   mode='idle';shots=[];score=0;activeSeed=seed;$('panel').hidden=false;$('title').textContent='Campus Shootout';$('msg').textContent=intro;
-  $('daily').textContent=today&&d.shots.length?"Finish today's shots":"Today's 10 shots";hud();
+  const bst=load('dbest');$('daily').textContent=today&&d.shots.length&&d.shots.length<10?"Finish today's shots":today&&d.shots.length>=10?"Play today's 10 again":"Today's 10 shots";if(bst?.day==day)$('msg').textContent=`Today's best: ${bst.score} points. Play the daily 10 again, practise, or climb the 100 levels.`;hud();
 }
 $('menu').onclick=()=>{home();$('menu').blur()};
 size();home();
