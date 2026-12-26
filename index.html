@@ -68,8 +68,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #bos[hidden]{display:none}#bd{width:min(460px,100%);margin:auto}#bd h2{font-size:34px;line-height:1;margin:6px 0 4px;text-align:center}
 #bsub{text-align:center;font-size:14px;opacity:.85;margin:0 0 6px}
 .yr{font:400 20px "Lilita One",sans-serif;color:var(--hot);margin:16px 0 6px}
-.bb{width:100%;display:flex;align-items:center;gap:12px;text-align:left;min-height:60px;padding:6px 12px;margin:0 0 8px;font-size:17px;background:#5a2556;color:var(--ink);box-shadow:none;border:3px solid #5a2556;transform:none}
-.bb small{display:block;font:700 13px Outfit,sans-serif;opacity:.85}.bb .cd{flex:none;width:64px;font:400 15px "Lilita One",sans-serif;color:var(--hot)}
+.bc{background:#2a1030;border-radius:16px;padding:10px;margin:0 0 10px}.bh{display:flex;gap:10px;align-items:flex-start;margin-bottom:8px;font:400 17px "Lilita One",sans-serif}.bh small{display:block;font:700 13px Outfit,sans-serif;opacity:.85}.bx{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.bb{width:100%;display:block;text-align:center;min-height:52px;padding:4px;margin:0;font-size:15px;background:#5a2556;color:var(--ink);box-shadow:none;border:3px solid #5a2556;transform:none}
+.bb small{display:block;font:700 12px Outfit,sans-serif;opacity:.85}.cd{flex:none;width:64px;font:400 15px "Lilita One",sans-serif;color:var(--hot)}
 .bb.won{border-color:var(--go)}.bb.lock{opacity:.5}.bb .st{margin-left:auto;flex:none;font:700 13px Outfit,sans-serif}
 #bdone{width:100%;margin-top:14px}#bnote{min-height:22px;text-align:center;font-size:14px;margin:8px 0 0}
 #lad{position:fixed;inset:0;overflow:auto;background:#3a1638f2;padding:16px 16px max(20px,env(safe-area-inset-bottom,0px));z-index:5}
@@ -142,7 +143,7 @@ label.chip:focus-within{outline:3px solid #fff;outline-offset:3px}
   <button id="done">Done</button>
 </div></div>
 <div id="bos" hidden><div id="bd">
-  <h2>Boss fights</h2><p id="bsub">Beat each prof before your shots run out. Every boss is harder than the last, and the final exam is nearly impossible. Swishes, streaks and special balls hit hardest.</p>
+  <h2>Boss fights</h2><p id="bsub">Beat each prof before your shots run out. Every course has a quiz, midterm and final: 100 levels, each harder than the last. Level 100 is nearly impossible. Swishes, streaks and special balls hit hardest.</p>
   <div id="blist"></div><p id="bnote" role="status"></p><button id="bdone">Back</button>
 </div></div>
 <div id="lad" hidden><div id="ld">
@@ -270,8 +271,8 @@ const BALLS={
   ten:{n:'10x',cost:8,w:.55,sp:1.15,x:10,tip:'Tiny green zone',c:['#fff6b0','#ffc928','#b8730a'],size:1.08}};
 const EMAX=10,PZ=1.2,WIND=.22;let pl={s:1,x:.6,t:9},celeb=null,call=null,hold={x:-.3,y:1.12,z:1.35},clock=8, energy=3,kind='normal',base;
 function choose(k){if(phase!='aim'||BALLS[k].cost>energy)return;kind=k;const b=BALLS[k],w=base.w*b.w;zone={w,sp:base.sp*b.sp,c:Math.min(1-w/2-.02,Math.max(w/2+.02,base.c))};hud()}
-const BREWARD={9:['jersey','#5b1a1a',"Dean's List jersey"],15:['acc','gradcap','Grad cap'],20:['ball','diploma']};
-let beaten=new Set(load('beaten')||[]),boss=null;
+let beaten=new Set(load('beaten2')||[]),boss=null;
+function bRewards(){try{BOSSES.length}catch{return{}}const last=y=>BOSSES.map(b=>b[0]).lastIndexOf(y),r={};r[last('First year')]=['jersey','#5b1a1a',"Dean's List jersey"];r[last('Second year')]=['acc','gradcap','Grad cap'];r[BOSSES.length-1]=['ball','diploma'];return r}
 /* collectibles + ladder */
 const COURTS={mall:{n:'Main Mall nights',scene:'mall',free:1,sky:['#0a1636','#1a2f66','#2f4a8a','#5a6aa8'],glow:'#ffe9a822',sun:'#f3f0dc',cloud:['#8a9ad018','#5a6ab022'],city:['#22345e','#1a2850','#101a38'],win:['#ffe08a','#ffcf6a'],stars:1},
   beach:{n:'Beach sunset',scene:'beach',free:1,sky:['#3d2a6e','#c2457a','#ff8a5c','#ffd27a'],glow:'#ffd9a0cc',sun:'#fff0b8',cloud:['#ff9a8a55','#c24a7a55'],city:['#000','#000','#000'],win:['#000','#000']},
@@ -288,33 +289,50 @@ const LADDER=[null,null,['ball','street'],['jersey','#13306b','Blue & gold jerse
 const rwName=w=>w[0]=='ball'?SKINS[w[1]].n+' ball':w[0]=='trail'?TRAILS[w[1]]:w[0]=='court'?COURTS[w[1]].n:w[2];
 const need=n=>100+4*n*n,levelOf=x=>{let l=1;while(l<20&&x>=need(l)){x-=need(l);l++}return[l,x]};
 let xp=+(load('xp')||0),equip=Object.assign({ball:'classic',trail:'none',court:'mall'},load('equip')||{}),lvl=null;
-const owned=(kind,v)=>{const L=levelOf(xp)[0];return LADDER.some((w,i)=>w&&i<=L&&w[0]==kind&&w[1]==v)||Object.entries(BREWARD).some(([i,w])=>beaten.has(+i)&&w[0]==kind&&w[1]==v)};
+const owned=(kind,v)=>{const L=levelOf(xp)[0];return LADDER.some((w,i)=>w&&i<=L&&w[0]==kind&&w[1]==v)||Object.entries(bRewards()).some(([i,w])=>beaten.has(+i)&&w[0]==kind&&w[1]==v)};
 for(const[k,d]of[['ball','classic'],['trail','none'],['court','sunset']])if(equip[k]!=d&&!owned(k,equip[k])&&!(k=='court'&&COURTS[equip[k]]?.free))equip[k]=d;
 /* boss fights: made-up profs, real course codes */
 const MODS={drift:'zone slides',jumpy:'marker jumps',reverse:'marker flips',blocks:'pages block the meter',fog:'marker flickers',fast:'faster marker',shrink:'smaller green',shake:'court shakes',clock:'short clock'};
 const PROF=(skin,hair,hc,sweater,glasses,body='m')=>({skin,hair,hc,jersey:sweater,shoes:'#3a2a20',acc:'none',name:'',num:'',body,glasses,npc:1});
-const BOSSES=[
- ['First year','MATH 100','Prof. Lim Itt','Differential calculus',['drift'],100,12,PROF('#f1c7a3','short','#9aa0a8','#3b6fd8',1),'Approaching zero... just like your chances!'],
- ['First year','ECON 101','Dr. Dee Mand','Microeconomics',['jumpy'],100,12,PROF('#8d5534','bun','#1c1420','#2fd6a3',1,'f'),'The invisible hand moves your shot!'],
- ['First year','PSYC 101','Dr. Paula Volv','Intro psychology',['reverse'],100,12,PROF('#d9a07a','long','#8a5a2b','#e8455a',0,'f'),'Ring the bell... you will miss!'],
- ['First year','EOSC 114','Prof. Rick Terscale','Natural disasters',['shake','jumpy'],110,12,PROF('#b97a52','buzz','#4a2418','#ff7f50',0),'Magnitude 9 on the court!'],
- ['First year','WRDS 150','Prof. Ann Notate','Academic writing',['blocks'],110,12,PROF('#f1c7a3','pony','#b0462e','#8a4dd8',1,'f'),'Cite your sources... and your misses!'],
- ['First year','CHEM 121','Dr. Molly Cule','Structure of matter',['fog'],110,12,PROF('#5e3622','curly','#1c1420','#ffd23f',1,'f'),'Watch your shot evaporate!'],
- ['First year','BIOL 112','Prof. Mito Kondria','Cell biology',['fast'],110,12,PROF('#d9a07a','bald','#1c1420','#2fd6a3',1),'I am the powerhouse of this court!'],
- ['First year','CPSC 110','Prof. Lou Pinfinite','Computation and programs',['reverse','fast'],120,12,PROF('#b97a52','short','#1c1420','#1c1420',1),'Your shot is stuck in a loop!'],
- ['First year','PHYS 117','Dr. Ian Ertia','Mechanics',['drift','fast'],120,12,PROF('#f1c7a3','curly','#d9b25f','#3b6fd8',0),'An object at rest stays missing!'],
- ['First year','MATH 101','Prof. Inty Grull','Integral calculus',['drift','shrink'],140,13,PROF('#8d5534','short','#9aa0a8','#e8455a',1),'Integrate THIS!'],
- ['Second year','STAT 200','Dr. Norma Ldist','Elementary statistics',['drift','shrink'],140,13,PROF('#f1c7a3','long','#4a2418','#ff7f50',1,'f'),'Your shot is two standard deviations off!'],
- ['Second year','CPSC 221','Prof. Al Gorithm','Data structures',['reverse','blocks'],140,13,PROF('#d9a07a','buzz','#1c1420','#3b6fd8',1),'O of N misses!'],
- ['Second year','CHEM 233','Dr. Ben Zene','Organic chemistry',['fog','fast'],150,13,PROF('#b97a52','bun','#4a2418','#2fd6a3',1,'f'),'Six carbons, zero buckets!'],
- ['Second year','MATH 200','Prof. Vic Torfield','Multivariable calculus',['jumpy','drift'],150,13,PROF('#5e3622','short','#1c1420','#8a4dd8',0),'Three dimensions of failure!'],
- ['Second year','ECON 301','Dr. Marge Inal','Intermediate micro',['shrink','jumpy'],150,13,PROF('#f1c7a3','pony','#8a5a2b','#ffd23f',1,'f'),'Diminishing returns on that jumper!'],
- ['Second year','PSYC 217','Prof. Pee Value','Research methods',['fog','reverse'],150,13,PROF('#8d5534','curly','#1c1420','#e8455a',1),'Not statistically significant!'],
- ['Upper year','CPSC 320','Prof. N. P. Hard','Algorithm design',['reverse','fast','blocks'],170,14,PROF('#d9a07a','bald','#1c1420','#1c1420',1),'This shot cannot be solved in your lifetime!'],
- ['Upper year','ECON 302','Dr. Mack Roe','Intermediate macro',['shake','drift','fog'],170,14,PROF('#b97a52','short','#9aa0a8','#3b6fd8',1),'Inflation just hit your shot clock!'],
- ['Upper year','STAT 302','Prof. Hy Pothesis','Intro probability',['drift','shrink','fog'],170,14,PROF('#f1c7a3','bun','#9aa0a8','#2fd6a3',1,'f'),'Reject the null... and your shot!'],
- ['Upper year','PHIL 220','Prof. Al Ogic','Symbolic logic',['reverse','jumpy','blocks'],170,14,PROF('#5e3622','buzz','#1c1420','#ff7f50',0),'If you shoot, then you miss. Therefore!'],
- ['Final boss','FINAL EXAM','Dean Ominator','Everything at once',['drift','jumpy','reverse','blocks','fog','shrink','clock'],230,15,PROF('#d9a07a','short','#ffffff','#1c1420',1),'Pencils down. Your career ends here!']];
+const COURSES=[
+ ['First year','MATH 100','Prof. Lim Itt','Differential calculus',['drift'],PROF('#f1c7a3','short','#9aa0a8','#3b6fd8',1),'Approaching zero... just like your chances!'],
+ ['First year','ECON 101','Dr. Dee Mand','Microeconomics',['jumpy'],PROF('#8d5534','bun','#1c1420','#2fd6a3',1,'f'),'The invisible hand moves your shot!'],
+ ['First year','PSYC 101','Dr. Paula Volv','Intro psychology',['reverse'],PROF('#d9a07a','long','#8a5a2b','#e8455a',0,'f'),'Ring the bell... you will miss!'],
+ ['First year','EOSC 114','Prof. Rick Terscale','Natural disasters',['shake','jumpy'],PROF('#b97a52','buzz','#4a2418','#ff7f50',0),'Magnitude 9 on the court!'],
+ ['First year','WRDS 150','Prof. Ann Notate','Academic writing',['blocks'],PROF('#f1c7a3','pony','#b0462e','#8a4dd8',1,'f'),'Cite your sources... and your misses!'],
+ ['First year','CHEM 121','Dr. Molly Cule','Structure of matter',['fog'],PROF('#5e3622','curly','#1c1420','#ffd23f',1,'f'),'Watch your shot evaporate!'],
+ ['First year','BIOL 112','Prof. Mito Kondria','Cell biology',['fast'],PROF('#d9a07a','bald','#1c1420','#2fd6a3',1),'I am the powerhouse of this court!'],
+ ['First year','CPSC 110','Prof. Lou Pinfinite','Computation and programs',['reverse','fast'],PROF('#b97a52','short','#1c1420','#1c1420',1),'Your shot is stuck in a loop!'],
+ ['First year','PHYS 117','Dr. Ian Ertia','Mechanics',['drift','fast'],PROF('#f1c7a3','curly','#d9b25f','#3b6fd8',0),'An object at rest stays missing!'],
+ ['First year','MATH 101','Prof. Inty Grull','Integral calculus',['drift','shrink'],PROF('#8d5534','short','#9aa0a8','#e8455a',1),'Integrate THIS!'],
+ ['First year','ENGL 110','Prof. Para Graff','Approaches to literature',['blocks'],PROF('#d9a07a','long','#4a2418','#e8455a',1,'f'),'Your shot needs a stronger thesis!'],
+ ['First year','PSYC 102','Prof. Neuro Tran','Psychology of the brain',['fog'],PROF('#8d5534','short','#1c1420','#8a4dd8',1),'Your neurons are misfiring!'],
+ ['First year','ASTR 101','Dr. Stella Gazer','Introduction to the universe',['drift'],PROF('#f1c7a3','curly','#b0462e','#3b6fd8',0,'f'),'That shot is light-years off!'],
+ ['First year','POLI 100','Prof. Vo Ting','Introduction to politics',['jumpy'],PROF('#b97a52','buzz','#1c1420','#e8455a',1),'The polls say you miss!'],
+ ['First year','SOCI 100','Dr. Norm Ative','Introduction to sociology',['reverse'],PROF('#5e3622','bun','#1c1420','#2fd6a3',1,'f'),'Your shot breaks every social norm!'],
+ ['First year','GEOG 121','Prof. Topo Graffy','Geography of the world',['shake'],PROF('#f1c7a3','short','#8a5a2b','#2fd6a3',0),'Watch out for the elevation change!'],
+ ['First year','PHIL 100','Dr. Socra Tees','Introduction to philosophy',['reverse','fog'],PROF('#d9a07a','bald','#9aa0a8','#fff6ea',0),'I know that you know nothing!'],
+ ['First year','HIST 104','Prof. Annie Quity','Topics in world history',['blocks','drift'],PROF('#8d5534','long','#9aa0a8','#ff7f50',1,'f'),'History repeats... and so do your misses!'],
+ ['First year','COMM 101','Prof. Bizz Ness','Business fundamentals',['fast','jumpy'],PROF('#f1c7a3','short','#1c1420','#1c1420',0),'That shot has negative ROI!'],
+ ['Second year','STAT 200','Dr. Norma Ldist','Elementary statistics',['drift','shrink'],PROF('#f1c7a3','long','#4a2418','#ff7f50',1,'f'),'Your shot is two standard deviations off!'],
+ ['Second year','CPSC 221','Prof. Al Gorithm','Data structures',['reverse','blocks'],PROF('#d9a07a','buzz','#1c1420','#3b6fd8',1),'O of N misses!'],
+ ['Second year','CHEM 233','Dr. Ben Zene','Organic chemistry',['fog','fast'],PROF('#b97a52','bun','#4a2418','#2fd6a3',1,'f'),'Six carbons, zero buckets!'],
+ ['Second year','MATH 200','Prof. Vic Torfield','Multivariable calculus',['jumpy','drift'],PROF('#5e3622','short','#1c1420','#8a4dd8',0),'Three dimensions of failure!'],
+ ['Second year','ECON 301','Dr. Marge Inal','Intermediate micro',['shrink','jumpy'],PROF('#f1c7a3','pony','#8a5a2b','#ffd23f',1,'f'),'Diminishing returns on that jumper!'],
+ ['Second year','PSYC 217','Prof. Pee Value','Research methods',['fog','reverse'],PROF('#8d5534','curly','#1c1420','#e8455a',1),'Not statistically significant!'],
+ ['Second year','MATH 221','Prof. Matt Rix','Linear algebra',['drift','reverse'],PROF('#b97a52','short','#1c1420','#3b6fd8',1),'Your shot is not invertible!'],
+ ['Second year','CPSC 210','Prof. Jay Va','Software construction',['blocks','fast'],PROF('#d9a07a','curly','#1c1420','#ff7f50',1),'NullPointerException: shot not found!'],
+ ['Second year','BIOL 200','Dr. Cy Toplasm','Cell biology II',['fog','jumpy'],PROF('#5e3622','pony','#1c1420','#2fd6a3',1,'f'),'Your shot just underwent apoptosis!'],
+ ['Second year','MICB 202','Dr. Petri Dish','Microbiology',['shrink','reverse'],PROF('#f1c7a3','buzz','#d9b25f','#ffd23f',1),'That shot is contaminated!'],
+ ['Upper year','CPSC 320','Prof. N. P. Hard','Algorithm design',['reverse','fast','blocks'],PROF('#d9a07a','bald','#1c1420','#1c1420',1),'This shot cannot be solved in your lifetime!'],
+ ['Upper year','ECON 302','Dr. Mack Roe','Intermediate macro',['shake','drift','fog'],PROF('#b97a52','short','#9aa0a8','#3b6fd8',1),'Inflation just hit your shot clock!'],
+ ['Upper year','STAT 302','Prof. Hy Pothesis','Intro probability',['drift','shrink','fog'],PROF('#f1c7a3','bun','#9aa0a8','#2fd6a3',1,'f'),'Reject the null... and your shot!'],
+ ['Upper year','PHIL 220','Prof. Al Ogic','Symbolic logic',['reverse','jumpy','blocks'],PROF('#5e3622','buzz','#1c1420','#ff7f50',0),'If you shoot, then you miss. Therefore!']];
+const FINAL=['Final boss','FINAL EXAM','Dean Ominator','Everything at once',['drift','jumpy','reverse','blocks','fog','shrink','clock'],PROF('#d9a07a','short','#ffffff','#1c1420',1),'Pencils down. Your career ends here!'];
+const EXTRA=['shrink','fast','drift','jumpy','fog','reverse'];
+const BOSSES=[];COURSES.forEach(c=>['Quiz','Midterm','Final'].forEach((ex,k)=>{const m=k==0?c[4].slice(0,1):k==1?c[4]:[...new Set([...c[4],EXTRA.find(x=>!c[4].includes(x))])];
+  BOSSES.push([c[0],c[1]+' '+ex,c[2],c[3],m,0,0,c[5],k==0?c[6]:k==1?'Midterm time! '+c[6]:'Final exam! '+c[6],c[1],ex])}));
+BOSSES.push([...FINAL.slice(0,5),0,0,FINAL[5],FINAL[6],'FINAL','Exam']);
 const bossOpen=i=>i==0||beaten.has(i-1);
 const TAUNT=["Is that all?","See me after class!","That's going on your transcript!","Office hours won't save you!","Late penalty: minus ten percent!","Was that a rough draft?"];
 /* player avatar */
@@ -486,7 +504,7 @@ function finish(){
   phase='wait';$('panel').hidden=false;hud();
   const m=shots.filter(s=>s!='m').length,p=shots.filter(s=>s=='p').length;
   if(mode=='boss'){const won=boss.hp<=0,left=boss.shots-shots.length,i=boss.i,gr=!won?'F':left>=4?'A+':left>=2?'A':left>=1?'B+':'B';
-    if(won&&!beaten.has(i)){beaten.add(i);save('beaten',[...beaten]);gain(60+i*10);const w=BREWARD[i];if(w)lvl={s:'New reward!',sub:'Unlocked: '+rwName(w),l:1}}
+    if(won&&!beaten.has(i)){beaten.add(i);save('beaten2',[...beaten]);gain(60+i*10);const w=bRewards()[i];if(w)lvl={s:'New reward!',sub:'Unlocked: '+rwName(w),l:1}}
     $('title').textContent=won?`${boss.code}: ${gr}`:`${boss.code}: failed`;
     $('msg').textContent=won?`You beat ${boss.prof}${left?` with ${left} shot${left>1?'s':''} to spare`:' on the last shot'}!${BOSSES[i+1]&&!beaten.has(i+1)?` ${BOSSES[i+1][1]} is unlocked.`:''}`:`${boss.prof} had ${Math.max(0,boss.hp)} health left. Special balls hit harder: Ice does 1.6x, 10x does 2.5x.`;
     $('daily').textContent=won&&BOSSES[i+1]?`Next: ${BOSSES[i+1][1]}`:'Try again';$('daily').dataset.boss=won&&BOSSES[i+1]?i+1:i;delete $('daily').dataset.copy;delete $('daily').dataset.chal;
@@ -685,7 +703,7 @@ $('pname').oninput=()=>{av.name=$('pname').value.trim().slice(0,10);preview()};
 $('pnum').oninput=()=>{$('pnum').value=$('pnum').value.replace(/\D/g,'').slice(0,2);av.num=$('pnum').value;preview()};
 function courtRow(){const list=Object.entries(COURTS).filter(([k,v])=>v.free||owned('court',k));$('o-court').innerHTML=list.map(([k,v])=>`<button class="chip" data-v="${k}" aria-pressed="${equip.court==k}">${v.n}</button>`).join('')}
 $('o-court').onclick=e=>{const b=e.target.closest('button');if(!b)return;equip.court=b.dataset.v;save('equip',equip);paint();courtRow();preview()};
-$('me').onclick=()=>{audio();opt('o-res',RES,'res');courtRow();const ex=k=>[...LADDER.filter((w,i)=>w&&w[0]==k&&i<=levelOf(xp)[0]),...Object.entries(BREWARD).filter(([i,w])=>beaten.has(+i)&&w[0]==k).map(([i,w])=>w)].map(w=>k=='acc'?[w[1],w[2]]:w[1]);opt('o-jersey',[...AV.jersey,...ex('jersey')],'jersey',1);opt('o-shoes',[...AV.shoes,...ex('shoes')],'shoes',1);opt('o-acc',[...AV.acc,...ex('acc')],'acc');$('edit').hidden=false;$('panel').hidden=true;$('pname').value=av.name;$('pnum').value=av.num;hud();preview()};
+$('me').onclick=()=>{audio();opt('o-res',RES,'res');courtRow();const ex=k=>[...LADDER.filter((w,i)=>w&&w[0]==k&&i<=levelOf(xp)[0]),...Object.entries(bRewards()).filter(([i,w])=>beaten.has(+i)&&w[0]==k).map(([i,w])=>w)].map(w=>k=='acc'?[w[1],w[2]]:w[1]);opt('o-jersey',[...AV.jersey,...ex('jersey')],'jersey',1);opt('o-shoes',[...AV.shoes,...ex('shoes')],'shoes',1);opt('o-acc',[...AV.acc,...ex('acc')],'acc');$('edit').hidden=false;$('panel').hidden=true;$('pname').value=av.name;$('pnum').value=av.num;hud();preview()};
 $('done').onclick=()=>{$('wel').hidden=true;$('edh').textContent='Your player';$('done').textContent='Done';try{localStorage.setItem('cs-avatar',JSON.stringify(av))}catch{delete av.photo;save('avatar',av);setFace()}$('crop').hidden=true;src=null;if(av.name&&!load('name'))save('name',av.name);$('edit').hidden=true;$('panel').hidden=false;hud()};
 addEventListener('resize',()=>{if(!$('edit').hidden)preview()});
 document.fonts?.ready?.then(()=>{if(!$('edit').hidden)preview()});
@@ -701,10 +719,14 @@ $('rungs').onclick=e=>{const b=e.target.closest('.rw');if(!b)return;const i=+b.d
   ladder()};
 $('ladb').onclick=()=>{audio();$('lad').hidden=false;$('panel').hidden=true;$('lnote').textContent='';ladder();hud();(document.querySelector('.rg.now')||document.querySelector('.rg.got'))?.scrollIntoView({block:'center'})};
 $('ldone').onclick=()=>{$('lad').hidden=true;$('panel').hidden=false;hud()};
-function bossList(){let yr='';$('blist').innerHTML=BOSSES.map((b,i)=>{const open=bossOpen(i),won=beaten.has(i),h=b[0]!=yr?`<div class="yr">${b[0]}</div>`:'';yr=b[0];const rw=BREWARD[i];
-  return h+`<button class="bb ${won?'won':open?'':'lock'}" data-i="${i}"><span class="cd">${b[1]}</span><span>${b[2]}<small>${'★'.repeat(1+Math.round(BD(i)*4))}${'☆'.repeat(4-Math.round(BD(i)*4))} · ${b[3]} · ${b[4].map(m=>MODS[m]).join(', ')}${BD(i)>=.5?', heals on misses':''}${rw?' · Reward: '+rwName(rw):''}</small></span><span class="st">${won?'Beaten':open?'Fight':'Locked'}</span></button>`}).join('')}
-function openBosses(){audio();$('bos').hidden=false;$('panel').hidden=true;$('bnote').textContent='';bossList();hud();(document.querySelector('.bb:not(.won):not(.lock)')||document.querySelector('.bb'))?.scrollIntoView({block:'center'})}
-const BD=i=>i/(BOSSES.length-1),BHP=i=>Math.round(100+280*BD(i)**1.4),BSH=i=>i==BOSSES.length-1?14:12+Math.floor(i/7);
+function bossList(){const done=beaten.size;let yr='',html=`<p class="yr" style="text-align:center">${done} / ${BOSSES.length} levels cleared</p>`;
+  for(let c=0;c<BOSSES.length;c+=3){const b=BOSSES[c],fin=b[0]=='Final boss',idx=fin?[c]:[c,c+1,c+2];if(b[0]!=yr){html+=`<div class="yr">${b[0]}</div>`;yr=b[0]}
+    const rw=idx.map(i=>bRewards()[i]).find(Boolean),st=BD(c);
+    html+=`<div class="bc"><div class="bh"><span class="cd">${b[9]=='FINAL'?'FINAL':b[9]}</span><span>${b[2]}<small>${'★'.repeat(1+Math.round(st*4))}${'☆'.repeat(4-Math.round(st*4))} · ${b[3]} · ${BOSSES[c+(fin?0:2)][4].map(m=>MODS[m]).join(', ')}${st>=.5?', heals on misses':''}${rw?' · Reward: '+rwName(rw):''}</small></span></div>
+      <div class="bx">${idx.map(i=>`<button class="bb ${beaten.has(i)?'won':bossOpen(i)?'':'lock'}" data-i="${i}">Lv ${i+1} ${BOSSES[i][10]=='Exam'?'Final exam':BOSSES[i][10]}<small>${beaten.has(i)?'Passed':bossOpen(i)?'Fight':'Locked'}</small></button>`).join('')}</div></div>`}
+  $('blist').innerHTML=html}
+function openBosses(){audio();$('bos').hidden=false;$('panel').hidden=true;$('bnote').textContent='';bossList();hud();(document.querySelector('.bb:not(.won):not(.lock)')||document.querySelector('.bb'))?.closest('.bc')?.scrollIntoView({block:'center'})}
+const BD=i=>i/(BOSSES.length-1),BHP=i=>Math.round(100+280*BD(i)**1.4),BSH=i=>i==BOSSES.length-1?15:12+Math.floor(BD(i)*3);
 function fight(i){if(!bossOpen(i))return;const b=BOSSES[i],d=BD(i);boss={i,d,code:b[1],prof:b[2],mods:b[4],hp:BHP(i),max:BHP(i),shots:BSH(i),look:b[7],say:{t:b[8],l:1.6},hit:0,blocks:[],jt:0};$('bos').hidden=true;begin('boss')}
 $('blist').onclick=e=>{const b=e.target.closest('.bb');if(!b)return;const i=+b.dataset.i;if(!bossOpen(i)){$('bnote').textContent=`Beat ${BOSSES[i-1][1]} first.`;return}fight(i)};
 $('bosb').onclick=openBosses;$('bdone').onclick=()=>{$('bos').hidden=true;$('panel').hidden=false;hud()};
