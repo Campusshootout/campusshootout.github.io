@@ -92,6 +92,10 @@ label.chip:focus-within{outline:3px solid #fff;outline-offset:3px}
 #crop label{font-size:14px;font-weight:700}
 #ed input[type=range]{min-height:44px;padding:0;border:0;background:none;accent-color:var(--hot)}
 .tiny{font-size:13px;opacity:.8;margin:8px 0 0}
+#getapp{margin:14px 0 0;padding:12px;border-radius:16px;background:#2a1030cc}#getapp[hidden]{display:none}
+#gatxt{margin:0 0 10px!important;font-size:15px}
+#galink{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:8px 22px;border-radius:14px;background:var(--go);color:#3a1638;font:400 19px "Lilita One",sans-serif;text-decoration:none;box-shadow:0 5px 0 #1a8a68}
+#galink:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #note{min-height:24px;margin:12px 0 0!important;font-size:15px;word-break:break-all}
 </style>
 </head>
@@ -106,6 +110,7 @@ label.chip:focus-within{outline:3px solid #fff;outline-offset:3px}
   <h1 id="title">Campus Shootout</h1>
   <p id="msg">Tap when the marker hits the green. The bright middle is a perfect swish. Made shots earn energy for special balls. Shoot before the clock hits zero.</p>
   <div class="btns"><button id="daily">Today's 10 shots</button><button id="chalbtn" class="alt" hidden>Challenge a friend</button><button id="prac" class="alt">Practice</button><button id="me" class="alt">Your player</button><button id="ladb" class="alt">Ladder</button></div>
+  <div id="getapp" hidden><p id="gatxt"></p><a id="galink" href="https://campusshootout.github.io/CampusShootout.apk" download="CampusShootout.apk">Get the app</a></div>
   <div id="chalbox" hidden><input id="chalname" type="text" maxlength="20" placeholder="Your name" autocomplete="nickname"><button id="challink">Copy link</button></div>
   <p id="note" role="status"></p>
 </div></div>
@@ -359,7 +364,7 @@ function next(){
   base={w:Math.max(.13,.25-hard*.014),c:.3+rand()*.45,sp:Math.min(1.75,.8+hard*.09)};
   pl.s=rand()<.5?-1:1;pl.x=pl.s*Math.min(.62,.6*(W/2)*(PZ-CZ)/F);pl.t=9;celeb=null;hold={x:pl.x-pl.s*.3,y:1.12,z:PZ+.15};ball={...hold,rot:0};segs=[];trail=[];mt=0;phase='aim';inHoop=false;clock=Math.max(5,8-Math.floor(hard/2));choose('normal');
 }
-function begin(m){finish.done=0;
+function begin(m){finish.done=0;$('getapp').hidden=true;
   audio();$('panel').hidden=true;$('chalbox').hidden=true;$('chalbtn').hidden=true;
   delete $('daily').dataset.copy;delete $('daily').dataset.chal;delete $('prac').dataset.daily;
   mode=m;shots=[];score=0;streak=0;energy=3;rand=Math.random;
@@ -444,6 +449,11 @@ function finish(){
   }
   $('daily').textContent=nat('Share')?'Share my score':'Copy my score';$('daily').dataset.copy=1;delete $('daily').dataset.chal;
   $('chalbtn').hidden=false;$('chalbox').hidden=true;$('note').textContent='';
+  const web=!window.Capacitor?.isNativePlatform?.(),ua=navigator.userAgent,droid=/Android/i.test(ua),ios=/iPhone|iPad|iPod/i.test(ua)||(/Mac/.test(ua)&&navigator.maxTouchPoints>1);
+  $('getapp').hidden=!(web&&(mode=='chal'||droid||ios));
+  if(droid){$('gatxt').textContent='Enjoyed it? Get Campus Shootout on your phone. After it downloads, open the file and allow installs from your browser if Android asks.';$('galink').hidden=false;$('galink').textContent='Get the Android app'}
+  else if(ios){$('gatxt').textContent='Enjoyed it? Keep it on your home screen: tap the Share button below, then Add to Home Screen.';$('galink').hidden=true}
+  else{$('gatxt').textContent='Enjoyed it? Open campusshootout.github.io on your phone to play anytime. Android users can get the app there.';$('galink').hidden=true}
 }
 
 /* drawing */
@@ -545,6 +555,7 @@ async function send(text,ok){
   const C=nat('Clipboard');if(C){try{await C.write({string:text});$('note').textContent=ok;return}catch{}}
   try{await navigator.clipboard.writeText(text);$('note').textContent=ok}catch{$('note').textContent=text}
 }
+function hideApp(){$('getapp').hidden=true}
 $('daily').onclick=async()=>{
   if($('daily').dataset.chal)return begin('chal');
   if(!$('daily').dataset.copy)return begin('daily');
@@ -615,7 +626,7 @@ $('rungs').onclick=e=>{const b=e.target.closest('.rw');if(!b)return;const i=+b.d
 $('ladb').onclick=()=>{audio();$('lad').hidden=false;$('panel').hidden=true;$('lnote').textContent='';ladder();hud();(document.querySelector('.rg.now')||document.querySelector('.rg.got'))?.scrollIntoView({block:'center'})};
 $('ldone').onclick=()=>{$('lad').hidden=true;$('panel').hidden=false;hud()};
 const intro=$('msg').textContent;
-function home(){
+function home(){$('getapp').hidden=true;
   const d=load('daily'),today=d?.day==day;segs=[];parts=[];text=null;call=null;celeb=null;kind='normal';phase='wait';streak=0;
   delete $('daily').dataset.copy;delete $('daily').dataset.chal;delete $('prac').dataset.daily;
   $('chalbtn').hidden=true;$('chalbox').hidden=true;$('note').textContent='';
