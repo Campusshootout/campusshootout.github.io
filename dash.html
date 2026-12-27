@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dining Hall Dash</title>
+<meta name="claude:search" content="Dining Hall Dash is a catching game in Campus Arcade. Slide your tray under the serving line to catch good food like pizza, sushi and fruit, and dodge mystery meat and burnt toast. Bubble tea is a bonus. 100 levels, daily challenge and challenge links, set in a warm residence dining hall.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Outfit:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css">
+</head>
+<body>
+<canvas id="c" aria-label="Dining hall. Drag left and right, or use arrow keys, to move your tray under the good food."></canvas>
+<script src="common.js"></script>
+<script>
+{
+const {$,av,person,tone,cheer,boo,calm,stars}=CS;
+const cv=$('c'),g=cv.getContext('2d');let W,H,D;
+const HALLS=['Totem Park','Place Vanier','Orchard Commons','Gage','Marine Drive','Ponderosa','Brock Commons','Fairview'];
+const TIERS=['Breakfast','Lunch rush','Dinner','Late night','Exam week feast'];
+const GOOD=['pizza','apple','burger','sushi','fries','donut'],BAD=['mystery','toast','mold'];
+const LV=Array.from({length:100},(_,i)=>{const d=i/99,need=Math.round(12+d*28),time=Math.round(35+d*20),lives=d<.4?3:d<.8?2:1,g=TIERS[i==99?4:Math.min(3,Math.floor(i/25))],hall=HALLS[i%HALLS.length];
+  const ex=[d>.2?'food falls faster':'',d>.4?'more mystery meat':'',d>.55?'food swings sideways':'',d>.75?'smaller tray':''].filter(Boolean);
+  return{t:i==99?'The Exam Week Feast':`${g} at ${hall}`,s:i==99?'FEAST':`${need} items`,g,d:`Catch ${need} good dishes in ${time} seconds at ${hall}'s dining hall. Catch ${lives} bad ${lives>1?'items':'item'} and you lose.`+(ex.length?' Watch out: '+ex.join(', ')+'.':''),info:[['Difficulty',stars(d)],['Goal',`${need} dishes in ${time}s`],['Bad catches allowed',String(lives-1)]],need,time,lives,d0:d}});
+let S={phase:'idle'},rand=Math.random,last=0,parts=[],text=null,shake=0,sh,tx=null;
+function size(){D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*D;cv.height=H*D}
+function begin(r){rand=r.rand;const lv=r.lv,d=lv?lv.d0:.3;S={phase:'play',d,lv,x:W/2,items:[],next:.4,caught:0,score:0,combo:0,lives:lv?lv.lives:3,tLeft:lv?lv.time:0,el:0,tw:Math.max(70,Math.min(130,W*.3))*(d>.75?.8:1)};tx=null}
+function spawn(){const d=S.d,r=rand(),bad=r<.16+.22*d,gold=!bad&&rand()<.06;const k=gold?'tea':bad?BAD[Math.floor(rand()*3)]:GOOD[Math.floor(rand()*GOOD.length)];
+  S.items.push({k,bad,gold,x:30+rand()*(W-60),y:176,vy:(120+180*d)*(.85+rand()*.3),sw:d>.55?(rand()-.5)*2*(40+60*d):0,ph:rand()*6,rot:0});S.next=Math.max(.28,.9-.55*d)*(.7+rand()*.6)}
+function step(dt,t){
+  if(S.phase=='play'){S.el+=dt;if(tx!=null)S.x+=(tx-S.x)*Math.min(1,dt*16);S.x=Math.max(S.tw/2,Math.min(W-S.tw/2,S.x));
+    if((S.next-=dt)<=0)spawn();const ty=H-Math.min(220,H*.27);
+    for(const it of S.items){it.y+=it.vy*dt;it.x+=Math.cos(t*2+it.ph)*it.sw*dt;it.rot+=dt*2;
+      if(!it.done&&it.y>ty-14&&it.y<ty+18&&Math.abs(it.x-S.x)<S.tw/2+10){it.done=true;
+        if(it.bad){S.lives--;S.combo=0;boo();if(!calm)shake=8;text={s:it.k=='mystery'?'MYSTERY MEAT!':it.k=='toast'?'BURNT!':'MOULDY!',l:1,c:'#b6f09a'};if(S.lives<=0)return over(false,'Too much bad food on your tray.')}
+        else{S.caught++;S.combo++;const pts=(it.gold?50:10)+Math.min(20,S.combo*2);S.score+=pts;tone(it.gold?1047:660+Math.min(8,S.combo)*40,.08,'triangle',.12);if(it.gold){text={s:'BUBBLE TEA!',l:1,c:'#ffd23f'};cheer(3)}burst(it.x,ty,it.gold?20:8)}}
+      if(!it.done&&it.y>H+40)it.done=true}
+    S.items=S.items.filter(i=>!i.done);
+    if(S.lv){S.tLeft-=dt;if(S.caught>=S.lv.need)return over(true,`Full tray with ${Math.ceil(S.tLeft)} seconds to spare!`);if(S.tLeft<=0)return over(false,`Time's up! You caught ${S.caught} of ${S.lv.need}.`)}
+    else S.d=Math.min(1,.3+S.el/90);
+    sh.score(S.score,S.lv?`${S.caught}/${S.lv.need} · ${Math.ceil(S.tLeft)}s · ${'♥'.repeat(Math.max(0,S.lives))}`:`${S.caught} caught · ${'♥'.repeat(Math.max(0,S.lives))}`)}
+  shake=Math.max(0,shake-dt*25);parts=parts.filter(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.15;return(p.l-=p.d)>0});if(text&&(text.l-=dt*1.2)<=0)text=null;
+  if(S.phase=='end'&&t-S.endAt>1.1){S.phase='idle';sh.end({score:S.score,pass:S.lv?S.pass:true,detail:S.detail+` ${S.caught} dishes caught.`})}}
+function over(pass,detail){S.phase='end';S.endAt=last;S.pass=pass;S.detail=detail;if(pass)cheer(4)}
+function burst(x,y,n){for(let i=0;i<n;i++){const a=Math.random()*6.3,s=Math.random()*4+1;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-2,l:1,d:.03,r:2+Math.random()*2,c:['#ffd23f','#fff6ea','#ff7f50'][i%3]})}}
+function food(it,x,y,s){g.save();g.translate(x,y);g.rotate(Math.sin(it.rot)*.3);const k=it.k;
+  if(k=='pizza'){g.fillStyle='#f3c46b';g.beginPath();g.moveTo(-s,-s*.7);g.lineTo(s,-s*.7);g.lineTo(0,s);g.fill();g.fillStyle='#e8455a';for(const[a,b]of[[-.4,-.3],[.35,-.35],[0,.2]]){g.beginPath();g.arc(a*s,b*s,s*.17,0,7);g.fill()}g.fillStyle='#c98a3a';g.fillRect(-s,-s*.85,2*s,s*.22)}
+  if(k=='apple'){g.fillStyle='#e8455a';g.beginPath();g.arc(-s*.3,0,s*.6,0,7);g.arc(s*.3,0,s*.6,0,7);g.fill();g.fillStyle='#3fa34d';g.beginPath();g.ellipse(s*.2,-s*.7,s*.3,s*.14,-.5,0,7);g.fill()}
+  if(k=='burger'){g.fillStyle='#e0a050';g.beginPath();g.ellipse(0,-s*.3,s,s*.5,0,Math.PI,0);g.fill();g.fillStyle='#3fa34d';g.fillRect(-s,-s*.3,2*s,s*.18);g.fillStyle='#6b3a1f';g.fillRect(-s*.95,-s*.12,1.9*s,s*.32);g.fillStyle='#e0a050';g.beginPath();g.roundRect(-s,s*.2,2*s,s*.35,s*.15);g.fill()}
+  if(k=='sushi'){g.fillStyle='#fff6ea';g.beginPath();g.roundRect(-s,-s*.35,2*s,s*.7,s*.3);g.fill();g.fillStyle='#ff7f50';g.beginPath();g.roundRect(-s*1.05,-s*.6,2.1*s,s*.4,s*.2);g.fill();g.fillStyle='#1c1420';g.fillRect(-s*.2,-s*.62,s*.4,s*1.0)}
+  if(k=='fries'){g.fillStyle='#ffd23f';for(let i=-3;i<=3;i++)g.fillRect(i*s*.22-s*.08,-s*.9+Math.abs(i)*s*.08,s*.16,s);g.fillStyle='#e8455a';g.beginPath();g.moveTo(-s*.8,-s*.1);g.lineTo(s*.8,-s*.1);g.lineTo(s*.6,s);g.lineTo(-s*.6,s);g.fill()}
+  if(k=='donut'){g.fillStyle='#e0a050';g.beginPath();g.arc(0,0,s,0,7);g.fill();g.fillStyle='#ff8fc0';g.beginPath();g.arc(0,-s*.05,s*.85,0,7);g.fill();g.fillStyle='#4a2246';g.beginPath();g.arc(0,0,s*.32,0,7);g.fill()}
+  if(k=='tea'){g.fillStyle='#e8d0a8';g.beginPath();g.moveTo(-s*.7,-s*.8);g.lineTo(s*.7,-s*.8);g.lineTo(s*.55,s);g.lineTo(-s*.55,s);g.fill();g.fillStyle='#2a1030';for(const[a,b]of[[-.3,.6],[.1,.75],[.35,.55],[-.05,.5]]){g.beginPath();g.arc(a*s,b*s,s*.13,0,7);g.fill()}g.fillStyle='#ffd23f';g.fillRect(s*.1,-s*1.35,s*.16,s*.7);g.strokeStyle='#ffd23f';g.lineWidth=3;g.beginPath();g.arc(0,0,s*1.4,0,7);g.stroke()}
+  if(k=='mystery'){g.fillStyle='#8a9a5a';g.beginPath();g.ellipse(0,0,s,s*.7,.3,0,7);g.fill();g.fillStyle='#6a7a3a';for(const[a,b]of[[-.3,-.1],[.3,.2],[.1,-.3]]){g.beginPath();g.arc(a*s,b*s,s*.15,0,7);g.fill()}g.fillStyle='#1c1420';for(let i=0;i<3;i++){const a=last*6+i*2;g.beginPath();g.arc(Math.cos(a)*s*1.2,-s*.8+Math.sin(a*1.3)*s*.3,2.5,0,7);g.fill()}}
+  if(k=='toast'){g.fillStyle='#2a1a14';g.beginPath();g.roundRect(-s*.8,-s*.8,s*1.6,s*1.6,s*.35);g.fill();g.fillStyle='#4a3428';g.fillRect(-s*.55,-s*.5,s*1.1,s*1.1);g.fillStyle='#9a9a9a88';g.beginPath();g.arc(0,-s*1.2,s*.35,0,7);g.arc(s*.3,-s*1.5,s*.25,0,7);g.fill()}
+  if(k=='mold'){g.fillStyle='#e0c890';g.beginPath();g.roundRect(-s*.8,-s*.8,s*1.6,s*1.6,s*.35);g.fill();g.fillStyle='#5a9a6a';for(const[a,b]of[[-.3,-.3],[.3,.1],[-.1,.4]]){g.beginPath();g.arc(a*s,b*s,s*.25,0,7);g.fill()}}
+  g.restore()}
+function scene(){let q=g.createLinearGradient(0,0,0,H);q.addColorStop(0,'#5a2a2a');q.addColorStop(1,'#8a4a30');g.fillStyle=q;g.fillRect(0,0,W,H);
+  for(let x=W*.1;x<W;x+=W*.3){const gl=g.createRadialGradient(x,40,4,x,40,160);gl.addColorStop(0,'#ffe9a8aa');gl.addColorStop(1,'#ffe9a800');g.fillStyle=gl;g.fillRect(x-160,0,320,220);g.fillStyle='#ffe9a8';g.beginPath();g.arc(x,24,8,0,7);g.fill()}
+  g.fillStyle='#2a1a14';g.fillRect(W*.08,96,W*.84,64);g.fillStyle='#fff6ea';g.font='700 14px Outfit,sans-serif';g.textAlign='center';g.fillText("TODAY: PIZZA · SUSHI · BURGERS · ???",W/2,122,W*.8);g.fillStyle='#ffd23f';g.fillText(S.lv?S.lv.t.toUpperCase():'DAILY SPECIAL',W/2,146,W*.8);
+  g.fillStyle='#c9ced8';g.fillRect(0,166,W,20);g.fillStyle='#9aa0a8';g.fillRect(0,184,W,6);
+  const fy=H-Math.min(130,H*.16);g.fillStyle='#6b3a24';g.fillRect(0,fy,W,H-fy);g.fillStyle='#7a4630';for(let x=0;x<W;x+=60)g.fillRect(x,fy,2,H-fy)}
+function draw(t){g.setTransform(D,0,0,D,0,0);g.save();if(shake)g.translate((Math.random()-.5)*shake,0);scene();
+  if(S.items)for(const it of S.items)food(it,it.x,it.y,Math.min(22,W*.055));
+  const ty=H-Math.min(220,H*.27),k=Math.min(120,H*.15),px=S.x||W/2,base=H-Math.min(60,H*.07);
+  person(g,px,base,k,av,'front',0,0,[[-.42,(base-ty)/k],[.42,(base-ty)/k]]);
+  const tw=S.tw||Math.min(130,W*.3);g.fillStyle='#c9ced8';g.beginPath();g.roundRect(px-tw/2,ty,tw,10,5);g.fill();g.fillStyle='#9aa0a8';g.fillRect(px-tw/2+6,ty+8,tw-12,4);
+  parts.forEach(p=>{g.globalAlpha=p.l;g.fillStyle=p.c;g.beginPath();g.arc(p.x,p.y,p.r,0,7);g.fill()});g.globalAlpha=1;
+  if(text){g.globalAlpha=Math.min(1,text.l*2);g.textAlign='center';g.lineJoin='round';g.font='34px "Lilita One",sans-serif';g.lineWidth=8;g.strokeStyle='#1c1030';g.strokeText(text.s,W/2,H*.42);g.fillStyle=text.c;g.fillText(text.s,W/2,H*.42);g.globalAlpha=1}
+  if(S.phase=='play'&&S.el<3){g.fillStyle='#fff6ea';g.font='700 15px Outfit,sans-serif';g.textAlign='center';g.fillText('Drag to move your tray',W/2,H-18)}
+  g.restore()}
+function loop(ms){const t=ms/1000,dt=Math.min(.033,t-last);last=t;if(S.phase!='idle')step(dt,t);draw(t);requestAnimationFrame(loop)}
+cv.addEventListener('pointerdown',e=>{e.preventDefault();CS.audio();tx=e.clientX});cv.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType=='touch')tx=e.clientX});
+let keyDir=0;addEventListener('keydown',e=>{if(e.target.tagName=='INPUT'||!sh.playing)return;if(e.code=='ArrowLeft'){keyDir=-1;e.preventDefault()}if(e.code=='ArrowRight'){keyDir=1;e.preventDefault()}});addEventListener('keyup',e=>{if(e.code=='ArrowLeft'||e.code=='ArrowRight')keyDir=0});
+setInterval(()=>{if(keyDir&&S.phase=='play')tx=(tx??S.x)+keyDir*24},16);
+addEventListener('resize',size);size();
+S={phase:'idle',x:W/2,items:[]};
+sh=CS.shell({key:'dash',page:'dash.html',title:'Dining Hall Dash',unit:'points',xpDiv:10,blurb:'Slide your tray to catch the good food and dodge the mystery meat. Bubble tea is worth extra.',levels:LV,start:begin,stop:()=>{S.phase='idle'}});
+requestAnimationFrame(loop);
+window.gameTest=()=>({phase:S.phase,x:S.x,caught:S.caught,lives:S.lives,items:(S.items||[]).map(i=>[i.x,i.y,i.bad])});
+}
+</script>
+</body>
+</html>

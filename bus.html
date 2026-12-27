@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bus Rush</title>
+<meta name="claude:search" content="Bus Rush is a lane-dodging runner in Campus Arcade. Run down the aisle of a packed rush-hour bus to reach the door before your stop, dodging passengers, backpacks and poles while grabbing coffees. 100 levels, daily challenge and challenge links.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Outfit:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css">
+</head>
+<body>
+<canvas id="c" aria-label="A bus aisle. Tap the left or right side of the screen, or use arrow keys, to change lanes."></canvas>
+<script src="common.js"></script>
+<script>
+{
+const {$,av,person,tone,cheer,boo,calm,stars}=CS;
+const cv=$('c'),g=cv.getContext('2d');let W,H,D,F,hor;const CY=2.2,CZ=-3.6,LX=.75;
+const P=(x,y,z)=>{const k=F/(z-CZ);return[W/2+x*k,hor-(y-CY)*k,k]};
+const ROUTES=['99 B-Line','R4','14','84','25','33','49','480'];
+const TIERS=['Morning commute','Midterm rush','Snow day','Finals week','Last bus home'];
+const LV=Array.from({length:100},(_,i)=>{const d=i/99,len=Math.round(180+d*620),lives=d<.4?3:d<.8?2:1,g=TIERS[i==99?4:Math.min(3,Math.floor(i/25))],route=ROUTES[i%ROUTES.length];
+  const ex=[d>.2?'busier aisle':'',d>.4?'passengers switch lanes':'',d>.55?'sudden braking':'',d>.75?'faster bus':''].filter(Boolean);
+  return{t:i==99?'The Last Bus':`Route ${route}`,s:i==99?'LAST BUS':`${len} m`,g,d:`Get ${len} metres down the ${route} to the back door before your stop. You can bump into ${lives} ${lives>1?'people':'person'} before you miss it.`+(ex.length?' Watch out: '+ex.join(', ')+'.':''),info:[['Difficulty',stars(d)],['Distance',len+' m'],['Bumps allowed',String(lives)]],len,lives,d0:d}});
+let S={phase:'idle'},rand=Math.random,last=0,parts=[],text=null,shake=0,sh;
+function size(){D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;F=Math.min(1.05*H,2.4*W);hor=H*.3;cv.width=W*D;cv.height=H*D}
+const SK=['#f1c7a3','#d9a07a','#b97a52','#8d5534','#5e3622'],HR=['short','buzz','curly','bun','pony','long','bald'],JC=['#e8455a','#3b6fd8','#2fd6a3','#ffd23f','#8a4dd8','#ff7f50','#fff6ea','#1c1420'];
+function npc(){return{skin:SK[Math.floor(rand()*5)],hair:HR[Math.floor(rand()*7)],hc:['#1c1420','#4a2418','#d9b25f','#b0462e'][Math.floor(rand()*4)],jersey:JC[Math.floor(rand()*8)],shoes:'#1c1420',acc:rand()<.2?'cap':'none',name:'',num:'',body:rand()<.5?'f':'m',npc:1}}
+function begin(r){rand=r.rand;const lv=r.lv,d=lv?lv.d0:.3;S={phase:'play',d,lv,dist:0,len:lv?lv.len:Infinity,lives:lv?lv.lives:3,coins:0,speed:5.5+5*d,lane:0,x:0,obs:[],nextZ:8,hitT:0,brake:0,brakeT:4+rand()*6,score:0};}
+function spawn(){const d=S.d,z=S.nextZ;let lanes=[-1,0,1].sort(()=>rand()-.5);const n=rand()<.3+.55*d?2:1;
+  for(let k=0;k<n;k++){const ln=lanes[k],r=rand();S.obs.push({z,ln,x:ln*LX,type:r<.6?'person':r<.8?'bag':'pole',look:npc(),mv:d>.4&&rand()<.3*d?(rand()<.5?-1:1):0,mt:0,hit:false})}
+  const free=lanes[n];if(rand()<.7)S.obs.push({z:z+(rand()<.5?0:1.5),ln:free,x:free*LX,type:'coffee'});
+  S.nextZ+=Math.max(2.4,4.6-2.4*d)+rand()*1.4}
+function move(dir){if(S.phase!='play')return;CS.audio();S.lane=Math.max(-1,Math.min(1,S.lane+dir));tone(500+dir*60,.05,'triangle',.07)}
+function step(dt,t){
+  if(S.phase=='play'){const d=S.d;S.speed=Math.min(14,5.5+5*d+S.dist*.004);let sp=S.speed;
+    if(d>.55){S.brakeT-=dt;if(S.brakeT<=0&&S.brake<=0){S.brake=1;S.brakeT=5+rand()*7;text={s:'BRAKES!',l:1,c:'#e8455a'};tone(160,.4,'sawtooth',.08,110);if(!calm)shake=10}}
+    if(S.brake>0){S.brake-=dt*1.2;sp*=.35}
+    S.dist+=sp*dt;S.x+=(S.lane*LX-S.x)*Math.min(1,dt*14);S.hitT=Math.max(0,S.hitT-dt);
+    while(S.nextZ<S.dist+28&&S.nextZ<S.len-4)spawn();
+    for(const o of S.obs){if(o.mv&&o.type=='person'){o.mt+=dt;if(o.mt>1.1){o.mt=0;const nl=Math.max(-1,Math.min(1,o.ln+o.mv));if(nl==o.ln)o.mv*=-1;else o.ln=nl}}o.x+=(o.ln*LX-o.x)*Math.min(1,dt*4);
+      const rz=o.z-S.dist;if(!o.hit&&rz<3.4&&rz>2.6&&Math.abs(o.x-S.x)<.45){o.hit=true;
+        if(o.type=='coffee'){S.coins++;S.score+=25;tone(880,.08,'triangle',.12);tone(1320,.1,'triangle',.1,1320,.06);burst(o)}
+        else if(S.hitT<=0){S.lives--;S.hitT=1;S.brake=Math.max(S.brake,.4);boo();if(!calm)shake=8;text={s:o.type=='person'?'SORRY!':o.type=='bag'?'TRIPPED!':'OUCH!',l:1,c:'#fff6ea'};if(S.lives<=0)return over(false)}}}
+    S.obs=S.obs.filter(o=>o.z-S.dist>1.5);S.score=Math.floor(S.dist)+S.coins*25;
+    sh.score(S.score,S.lv?`${Math.floor(S.dist)}/${S.len} m · ${'♥'.repeat(Math.max(0,S.lives))}`:`${Math.floor(S.dist)} m · ${'♥'.repeat(Math.max(0,S.lives))}`);
+    if(S.dist>=S.len)return over(true)}
+  shake=Math.max(0,shake-dt*25);parts=parts.filter(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.15;return(p.l-=p.d)>0});if(text&&(text.l-=dt*1.1)<=0)text=null;
+  if(S.phase=='end'&&t-S.endAt>1.1){S.phase='idle';sh.end({score:S.score,pass:S.lv?S.pass:true,detail:S.pass?`Made your stop with ${S.coins} coffees grabbed.`:`You got ${Math.floor(S.dist)} m${S.lv?` of ${S.len}`:''} and grabbed ${S.coins} coffees.`})}}
+function over(pass){S.phase='end';S.endAt=last;S.pass=pass;if(pass){text={s:'YOUR STOP!',l:1.6,c:'#ffd23f'};cheer(4)}else text={s:'MISSED YOUR STOP',l:1.6,c:'#fff6ea'}}
+function burst(o){const[x,y]=P(o.x-S.x*0,.9,o.z-S.dist);for(let i=0;i<14;i++){const a=Math.random()*6.3,s=Math.random()*4+1;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-2,l:1,d:.03,r:2+Math.random()*2,c:['#ffd23f','#fff6ea'][i%2]})}}
+function scene(t){const dist=S.dist||0,z0=CZ+.35;let q=g.createLinearGradient(0,0,0,H);q.addColorStop(0,'#2a2540');q.addColorStop(1,'#3a3350');g.fillStyle=q;g.fillRect(0,0,W,H);
+  const quad=(a,b,c,d,col)=>{g.fillStyle=col;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.lineTo(c[0],c[1]);g.lineTo(d[0],d[1]);g.fill()};
+  const far=40,hw=1.5,hh=2.4;
+  quad(P(-hw,0,z0),P(hw,0,z0),P(hw,0,far),P(-hw,0,far),'#4a4a58');
+  for(let z=Math.ceil(dist/2)*2-dist;z<far;z+=2){const a=P(-hw,0,Math.max(z0,z)),b=P(hw,0,Math.max(z0,z)),c=P(hw,0,Math.max(z0,z+1)),e=P(-hw,0,Math.max(z0,z+1));quad(a,b,c,e,'#55556a')}
+  quad(P(-hw,hh,z0),P(hw,hh,z0),P(hw,hh,far),P(-hw,hh,far),'#d9d4c8');
+  for(const s of[-1,1]){quad(P(s*hw,0,z0),P(s*hw,hh,z0),P(s*hw,hh,far),P(s*hw,0,far),'#c9c2b4');
+    for(let z=Math.ceil((dist-1)/3)*3-dist+1;z<far;z+=3){const a=P(s*hw,1.1,Math.max(z0,z)),b=P(s*hw,1.9,Math.max(z0,z)),c=P(s*hw,1.9,Math.max(z0,z+2.2)),e=P(s*hw,1.1,Math.max(z0,z+2.2));if(z+2.2<z0)continue;
+      quad(a,b,c,e,'#1a2a4a');g.save();g.clip();const lx=(t*120*(S.phase=='play'?1:0)+z*40)%200;g.fillStyle='#ffd98a55';g.fillRect(Math.min(a[0],c[0]),Math.min(b[1],c[1]),Math.abs(c[0]-a[0]),Math.abs(e[1]-b[1]));g.restore()}
+    for(let z=Math.ceil(dist/1.5)*1.5-dist;z<far;z+=1.5){if(z<z0)continue;const a=P(s*(hw-.05),0,z),b=P(s*(hw-.4),0,z),c=P(s*(hw-.4),.45,z),e=P(s*(hw-.05),.45,z);quad(a,b,c,e,'#2f5bb8')}}
+  g.strokeStyle='#b8b0a0';g.lineWidth=3;for(const s of[-1,1]){const a=P(s*.9,2.1,z0),b=P(s*.9,2.1,far);g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke()}
+  const door=S.len!=null&&isFinite(S.len)?S.len-dist+3:null;if(door!=null&&door<far&&door>z0){quad(P(-1.4,0,door),P(1.4,0,door),P(1.4,2.3,door),P(-1.4,2.3,door),'#ffd23f');g.fillStyle='#2a1030';const c=P(0,1.2,door);g.font=`${Math.max(12,.5*c[2])}px "Lilita One",sans-serif`;g.textAlign='center';g.fillText('YOUR STOP',c[0],c[1])}}
+function drawObs(){const L=[...(S.obs||[])].filter(o=>!o.hit||o.type!='coffee').sort((a,b)=>b.z-a.z);for(const o of L){const rz=o.z-(S.dist||0);if(rz<2.8&&o.type!='coffee'||rz<2.5)continue;const[x,y,k]=P(o.x,0,rz);
+  if(o.type=='person')person(g,x,y,k*.95,o.look,'front',0,0,[[-.25,1.75],[.27,.85]]);
+  else if(o.type=='bag'){g.fillStyle=['#e8455a','#3b6fd8','#2fd6a3','#8a4dd8'][Math.abs(Math.round(o.z))%4];g.beginPath();g.roundRect(x-.25*k,y-.45*k,.5*k,.45*k,.08*k);g.fill();g.fillStyle='#00000033';g.fillRect(x-.18*k,y-.3*k,.36*k,.12*k)}
+  else if(o.type=='pole'){g.fillStyle='#e8c860';g.fillRect(x-.04*k,y-2.4*k,.08*k,2.4*k);g.fillStyle='#fff6';g.fillRect(x-.02*k,y-2.4*k,.02*k,2.4*k)}
+  else if(o.type=='coffee'){const bob=Math.sin(last*5+o.z)*.05*k;g.fillStyle='#fff6ea';g.beginPath();g.moveTo(x-.13*k,y-1.05*k+bob);g.lineTo(x+.13*k,y-1.05*k+bob);g.lineTo(x+.1*k,y-.75*k+bob);g.lineTo(x-.1*k,y-.75*k+bob);g.fill();g.fillStyle='#8a5a2b';g.fillRect(x-.135*k,y-1.1*k+bob,.27*k,.06*k);g.fillStyle='#2fd6a3';g.fillRect(x-.11*k,y-.95*k+bob,.22*k,.08*k)}}}
+function drawMe(t){const run=S.phase=='play'?Math.sin(t*14):0,[x,y,k]=P(S.x||0,0,3),flash=S.hitT>0&&Math.floor(t*12)%2;if(flash)g.globalAlpha=.5;person(g,x,y,k,av,'back',Math.abs(run)*.05,.04,[[-.3,1+run*.15],[.3,1-run*.15]]);g.globalAlpha=1}
+function draw(t){g.setTransform(D,0,0,D,0,0);g.save();if(shake)g.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake*.4);scene(t);drawObs();if(S.phase!='idle'||true)drawMe(t);
+  parts.forEach(p=>{g.globalAlpha=p.l;g.fillStyle=p.c;g.beginPath();g.arc(p.x,p.y,p.r,0,7);g.fill()});g.globalAlpha=1;
+  if(text){g.globalAlpha=Math.min(1,text.l*2);g.textAlign='center';g.lineJoin='round';g.font='38px "Lilita One",sans-serif';g.lineWidth=8;g.strokeStyle='#1c1030';g.strokeText(text.s,W/2,H*.3);g.fillStyle=text.c;g.fillText(text.s,W/2,H*.3);g.globalAlpha=1}
+  if(S.phase=='play'&&S.dist<25){g.fillStyle='#fff6ea';g.font='700 15px Outfit,sans-serif';g.textAlign='center';g.fillText('Tap left or right to switch lanes',W/2,H-24)}
+  g.restore()}
+function loop(ms){const t=ms/1000,dt=Math.min(.033,t-last);last=t;if(S.phase!='idle')step(dt,t);draw(t);requestAnimationFrame(loop)}
+let sx=null;cv.addEventListener('pointerdown',e=>{e.preventDefault();sx=e.clientX;move(e.clientX<W/2?-1:1)});
+addEventListener('keydown',e=>{if(e.target.tagName=='INPUT'||!sh.playing)return;if(e.code=='ArrowLeft'||e.code=='KeyA'){e.preventDefault();move(-1)}if(e.code=='ArrowRight'||e.code=='KeyD'){e.preventDefault();move(1)}});
+addEventListener('resize',size);size();
+S={phase:'idle',dist:0,x:0,obs:[],len:Infinity};
+sh=CS.shell({key:'bus',page:'bus.html',title:'Bus Rush',unit:'points',xpDiv:15,blurb:'Run down the packed bus to the back door before your stop. Tap left or right to switch lanes, dodge people and bags, and grab coffees.',levels:LV,start:begin,stop:()=>{S.phase='idle'}});
+requestAnimationFrame(loop);
+window.gameTest=()=>({phase:S.phase,dist:S.dist,lives:S.lives,lane:S.lane,obs:(S.obs||[]).filter(o=>!o.hit).map(o=>[o.z-S.dist,o.ln,o.type])});
+}
+</script>
+</body>
+</html>
