@@ -55,8 +55,8 @@ const GAMES=[
  ['bus','Bus Rush','Dodge the rush-hour crowd to your stop',()=>+(load('lv-bus')||0),'#e07b28'],
  ['dash','Dining Hall Dash','Catch the good food, dodge the mystery meat',()=>+(load('lv-dash')||0),'#8a4dd8'],
  ['golf','Campus Mini Golf','100 holes around campus',()=>+(load('lv-golf')||0),'#2a8a6a'],
- ['guessr','Campus Guessr','Guess where on campus this photo was taken',null,'#5a6aa8']];
-const ready=k=>k!='guessr';
+ ['guessr','Campus Guessr','Guess where on campus each photo was taken',()=>+(load('lv-guessr')||0),'#5a6aa8']];
+const ready=k=>true;
 $('games').innerHTML=GAMES.map(([k,n,d,p,c])=>`<a class="g${ready(k)?'':' soon'}" ${ready(k)?`href="${k}.html"`:'aria-disabled="true"'} data-k="${k}"><canvas data-k="${k}" data-c="${c}"></canvas><b>${n}</b><span>${ready(k)?`${p()} / 100 levels · ${d}`:'Coming soon · '+d}</span>${ready(k)?'':'<em>Soon</em>'}</a>`).join('');
 const [L,x]=levelOf(+(load('xp')||0));
 $('who').textContent=(av.name?av.name.toUpperCase()+' · ':'')+(av.res&&av.res!='Commuter'?av.res:'No residence yet');

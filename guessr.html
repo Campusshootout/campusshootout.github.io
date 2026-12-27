@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Campus Guessr</title>
+<meta name="claude:search" content="Campus Guessr is a photo game in Campus Arcade. Each round shows five photos taken around campus; tap the map where you think each was taken and score up to 1000 points by distance. 100 levels add timers, zoomed-in crops and black-and-white photos. Daily round and challenge links included.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Outfit:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="leaflet.css">
+<link rel="stylesheet" href="common.css">
+<style>
+body{background:#1c1030}
+#stage{position:fixed;inset:0;display:flex;flex-direction:column;padding-top:78px;isolation:isolate}
+#ph{position:relative;height:38vh;min-height:180px;margin:0 10px;border-radius:16px;overflow:hidden;background:#2a1a3a;flex:none}
+#ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .4s}
+#ph .cr{position:absolute;left:0;right:0;bottom:0;padding:4px 8px;font-size:11px;background:linear-gradient(#0000,#000a);color:#fff;text-align:right}
+#ph .cr a{color:#fff}
+#ph .ld{position:absolute;inset:0;display:grid;place-items:center;color:#fff6ea;font-weight:700}
+#ph .zm{position:absolute;left:8px;top:8px;background:#3a1638cc;border-radius:10px;padding:2px 8px;font-size:12px;font-weight:700}
+#mapw{position:relative;flex:1;margin:10px 10px 0;border-radius:16px;overflow:hidden;min-height:160px}
+#map{position:absolute;inset:0;background:#cfe3c8}
+#bar{flex:none;display:flex;gap:10px;align-items:center;padding:10px 10px max(10px,env(safe-area-inset-bottom,0px))}
+#bar p{flex:1;margin:0;font-weight:700;font-size:15px;line-height:1.25}
+#bar button{min-width:120px}
+#bar button:disabled{opacity:.45}
+.pin{width:22px;height:22px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:3px solid #fff;box-shadow:0 2px 6px #0008}
+#stage[hidden]{display:none}
+</style>
+</head>
+<body>
+<div id="stage" hidden>
+  <div id="ph"><div class="ld">Loading photo…</div><img id="img" alt="A spot on campus. Guess where it is on the map."><span class="zm" id="zm" hidden></span><div class="cr" id="cr"></div></div>
+  <div id="mapw"><div id="map" aria-label="Campus map. Tap where you think the photo was taken."></div></div>
+  <div id="bar"><p id="msg">Tap the map where you think this photo was taken.</p><button id="go" disabled>Guess</button></div>
+</div>
+<script src="leaflet.js"></script>
+<script src="photos.js"></script>
+<script src="common.js"></script>
+<script>
+{
+const {$,stars,tone,cheer}=CS;
+const TIERS=['Frosh week','Midterms','Finals','Grad school','Alumni'];
+const LV=Array.from({length:100},(_,i)=>{const d=i/99,tier=TIERS[i==99?4:Math.min(3,Math.floor(i/25))];const need=Math.round(5000*(.3+.55*d)/50)*50,time=d<.15?0:Math.round(60-42*d),zoom=d<.3?1:+(1+1.6*(d-.3)/.7).toFixed(2),bw=d>=.8;
+  const mods=[time?`${time}s per photo`:'no timer',zoom>1?`photos zoomed in ${zoom.toFixed(1)}x`:'',bw?'black and white':''].filter(Boolean);
+  return{t:i==99?'Campus Legend':`Round ${i+1}`,s:i==99?'FINAL':`${need} pts`,g:tier,d:`Five campus photos. Score ${need} or more out of 5000 to pass. ${mods.join(', ')}.`,info:[['Difficulty',stars(d)],['Points needed',String(need)],['Timer',time?time+' s':'None']],d0:d,seed:5100+i,need,time,zoom,bw}});
+let map,mk=null,ans=null,line=null,S={},sh,tick=null;
+function initMap(){if(map)return;map=L.map('map',{zoomControl:false,attributionControl:true,maxBounds:[[49.247,-123.268],[49.278,-123.226]],maxBoundsViscosity:.8,minZoom:14,maxZoom:18}).setView([49.2635,-123.2505],15);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);
+  map.on('click',e=>{if(S.phase!='guess')return;place(e.latlng)})}
+const icon=c=>L.divIcon({className:'',html:`<div class="pin" style="background:${c}"></div>`,iconSize:[22,22],iconAnchor:[2,24]});
+function place(ll){if(mk)mk.setLatLng(ll);else mk=L.marker(ll,{icon:icon('#e8455a')}).addTo(map);$('go').disabled=false;tone(660,.05,'triangle',.1)}
+function dist(a,b){const R=6371000,r=Math.PI/180,dl=(b[0]-a[0])*r,dn=(b[1]-a[1])*r,x=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
+function begin(r){const lv=r.lv;const cfg=lv||{need:0,time:30,zoom:1.3,bw:false,d0:.45};const pool=PHOTOS.map((_,i)=>i);for(let i=pool.length-1;i>0;i--){const j=Math.floor(r.rand()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
+  S={cfg,lv,list:pool.slice(0,5),k:0,total:0,res:[],rand:r.rand,phase:'load'};$('stage').hidden=false;initMap();setTimeout(()=>map.invalidateSize(),50);show()}
+function show(){const p=PHOTOS[S.list[S.k]];S.phase='load';$('go').disabled=true;$('go').textContent='Guess';$('msg').textContent='Tap the map where you think this photo was taken.';
+  [mk,ans,line].forEach(x=>x&&map.removeLayer(x));mk=ans=line=null;map.setView([49.2635,-123.2505],15);
+  const img=$('img');img.style.opacity=0;$('ph').querySelector('.ld').hidden=false;const z=S.cfg.zoom,ox=15+S.rand()*70,oy=25+S.rand()*50;img.style.transformOrigin=`${ox}% ${oy}%`;img.style.transform=`scale(${z})`;img.style.filter=S.cfg.bw?'grayscale(1) contrast(1.1)':'';
+  $('zm').hidden=z<=1;$('zm').textContent=`Zoomed ${z.toFixed(1)}x`;
+  $('cr').innerHTML=`Photo: ${p[5]} · <a href="${p[7]}" target="_blank" rel="noopener">${p[4]}</a> · Wikimedia Commons${z>1||S.cfg.bw?' (cropped/edited)':''}`;
+  img.onload=()=>{img.style.opacity=1;$('ph').querySelector('.ld').hidden=true;S.phase='guess';S.t0=performance.now();hud()};
+  img.onerror=()=>{$('ph').querySelector('.ld').textContent='Photo needs internet. Skipping…';setTimeout(()=>{S.res.push(0);next()},1200)};
+  img.src=p[6]}
+function hud(){const left=S.cfg.time?Math.max(0,Math.ceil(S.cfg.time-(performance.now()-S.t0)/1000)):null;sh.score(S.total,`Photo ${S.k+1}/5${left!=null&&S.phase=='guess'?` · ${left}s`:''}${S.lv?` · need ${S.cfg.need}`:''}`);return left}
+tick=setInterval(()=>{if(S.phase!='guess'||!S.cfg.time)return;const left=hud();if(left<=5&&left>0)tone(880,.04,'square',.05);if(left===0)guess(true)},250);
+function guess(timeout){if(S.phase!='guess')return;S.phase='shown';const p=PHOTOS[S.list[S.k]],truth=[p[1],p[2]];let pts=0,d=null;
+  if(mk){const ll=mk.getLatLng();d=dist([ll.lat,ll.lng],truth);pts=d<25?1000:Math.round(1000*Math.exp(-(d-25)/200))}
+  S.total+=pts;S.res.push(pts);ans=L.marker(truth,{icon:icon('#2fd6a3')}).addTo(map);
+  if(mk){line=L.polyline([mk.getLatLng(),truth],{color:'#ffd23f',weight:4,dashArray:'8 8'}).addTo(map);map.fitBounds(L.latLngBounds([mk.getLatLng(),truth]).pad(.4),{maxZoom:17})}else map.setView(truth,16);
+  $('img').style.transform='scale(1)';$('img').style.filter='';$('zm').hidden=true;
+  const dm=d==null?'':d<1000?Math.round(d)+' m':(d/1000).toFixed(2)+' km';
+  $('msg').innerHTML=`${!mk?(timeout?'Time up! ':'')+'No guess.':pts>=950?'BULLSEYE! ':pts>=600?'Close! ':pts>=250?'Not bad. ':'Way off. '}${mk?dm+' away · ':''}<b>+${pts}</b><br><span style="font-weight:500;opacity:.85">${p[0]}</span>`;
+  if(pts>=950)cheer?.();else tone(pts>300?620:240,.15,'triangle',.12);
+  $('go').textContent=S.k<4?'Next photo':'Finish';$('go').disabled=false;hud()}
+function next(){S.k++;if(S.k<5)return show();S.phase='done';const pass=S.lv?S.total>=S.cfg.need:true;
+  sh.end({score:S.total,pass,detail:`${S.total} of 5000 points (${S.res.join(' · ')}).${S.lv?` Needed ${S.cfg.need}.`:''}`})}
+$('go').onclick=()=>{if(S.phase=='guess')guess(false);else if(S.phase=='shown')next()};
+sh=CS.shell({key:'guessr',page:'guessr.html',title:'Campus Guessr',unit:'points',xpDiv:25,blurb:'Five photos from around campus. Tap the map where each one was taken. The closer you are, the more points, up to 1000 a photo.',levels:LV,start:begin,stop:()=>{S.phase='idle';$('stage').hidden=true}});
+window.gameTest=()=>({phase:S.phase,k:S.k,total:S.total,truth:S.list&&PHOTOS[S.list[S.k]]?.slice(1,3),map:!!map});
+window.gameGuess=(lat,lon)=>{place(L.latLng(lat,lon));guess(false)};
+}
+</script>
+</body>
+</html>
